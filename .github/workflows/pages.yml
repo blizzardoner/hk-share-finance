@@ -64,15 +64,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Ensure Pages serves from gh-pages branch
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api -X PUT "repos/${GITHUB_REPOSITORY}/pages" \
-            -f build_type=legacy \
-            -f 'source[branch]=gh-pages' \
-            -f 'source[path]=/'
-
       - name: Verify the deployed data matches this build
         run: >-
           python -m hkshare_finance.verify_pages
