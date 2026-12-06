@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hkshare-finance"
+version = "0.1.0"
+description = "Static HK-share (>= HK$10B) financial and dividend data pipeline"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+hkshare-finance = "hkshare_finance.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hkshare_finance"]
