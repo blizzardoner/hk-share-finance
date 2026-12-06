@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.previous-pages/
+.snapshot/
+.cache/
+dist/
+public/data/
+*.egg-info/
+.DS_Store
+Thumbs.db
