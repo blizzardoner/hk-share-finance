@@ -1,0 +1,78 @@
+name: Update HK Eastmoney data and deploy Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pipeline
+        run: python -m pip install -e .
+
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run browser logic tests
+        run: npm run check
+
+      - name: Fetch HK >= HK$10B finance and dividend data
+        id: refresh-market-data
+        continue-on-error: true
+        run: hkshare-finance --output public/data --since 2021-01-01 --min-interval 0.25
+
+      - name: Restore the currently deployed data when Eastmoney blocks the runner
+        if: steps.refresh-market-data.outcome == 'failure'
+        run: >
+          python -m hkshare_finance.restore_live
+          --url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data"
+          --output public/data
+          --workers 4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d87065  # v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3
+        with:
+          path: public
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
+
+      - name: Verify the deployed data matches this build
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: >-
+          python -m hkshare_finance.verify_pages
+          --expected public/data/meta.json
+          --url "${PAGE_URL%/}/data/meta.json"
+          --attempts 20
+          --delay 15

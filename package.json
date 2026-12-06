@@ -1,0 +1,9 @@
+{
+  "name": "hk-share-finance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests-js/*.test.js",
+    "check": "node --check public/app.js && node --check public/lib.js && node --check public/sw.js && node --test tests-js/*.test.js"
+  }
+}
